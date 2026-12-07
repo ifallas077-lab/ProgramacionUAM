@@ -8,9 +8,10 @@ package veterinaria;
  *
  * @author Isaac Fallas
  */
-public class Mascota {
-    private String nombre; 
-    private String especie; 
+public class Mascota implements Resumible, Comparable<Mascota>, Cloneable {
+
+    private String nombre;
+    private String especie;
     private int edad;
     private double peso;
     private Cliente duenio;
@@ -30,8 +31,6 @@ public class Mascota {
         this.duenio = duenio;
     }
 
-    
-    
     public String getNombre() {
         return nombre;
     }
@@ -63,13 +62,17 @@ public class Mascota {
     public void setPeso(double peso) {
         this.peso = peso;
     }
-    
-    public void mostrarResumen(){
-        System.out.println("Mascota: "+ nombre);
-        System.out.println("Especie: "+ especie);
-        System.out.println("Edad: "+ edad);
+
+    @Override
+    public void mostrarResumen() {
+        System.out.println("Mascota: " + nombre);
+        System.out.println("Especie: " + especie);
+        System.out.println("Edad: " + edad);
         System.out.printf("Peso: %.2f kg%n", peso);
-        
+        if (this.duenio != null) {
+            System.out.println("Dueño: " + this.duenio.getNombre());
+        }
+
     }
 
     public Cliente getDuenio() {
@@ -78,5 +81,38 @@ public class Mascota {
 
     public void setDuenio(Cliente duenio) {
         this.duenio = duenio;
+    }
+
+    @Override
+    public int compareTo(Mascota otraMascota) {
+        return Double.compare(this.peso, otraMascota.getPeso());
+
+    }
+
+    @Override
+    public Mascota clone() {
+        try {
+            return (Mascota) super.clone();
+        } catch (CloneNotSupportedException ex) {
+            return null;
+        }
+    }
+
+    public Mascota copiaProfunda() {
+
+        Cliente copiaDuenio = null;
+        if (this.duenio != null) {
+            copiaDuenio = new Cliente(
+                    this.duenio.getIdentificacion(),
+                    this.duenio.getNombre(),
+                    this.duenio.getTelefono()
+            );
+        }
+        return new Mascota(
+        this.nombre,
+        this.especie,
+        this.edad,
+        this.peso,
+        copiaDuenio);
     }
 }

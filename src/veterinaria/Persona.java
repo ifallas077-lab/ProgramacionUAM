@@ -8,6 +8,24 @@ package veterinaria;
  *
  * @author Isaac Fallas
  */
-public class Persona {
-    
+public abstract class Persona implements Resumible {
+
+    protected String nombre;
+
+    public Persona(String nombre) {
+        this.nombre = nombre;
+    }
+
+    public Persona() {
+        this.nombre = "Sin nombre";
+    }
+
+    public String getNombre() {
+        return nombre;
+    }
+
+    public void setNombre(String nombre) {
+        this.nombre = nombre;
+    }
+
 }
