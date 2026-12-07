@@ -479,7 +479,6 @@ public class FrmMascotas extends javax.swing.JFrame {
         //        JOptionPane.showMessageDialog(this, "Ya existe un mascota con esa especie");
         //    }
         //}
-
         DatosAplicacion.MASCOTAS.agregar(nuevo);
         cargarTabla();
         limpiarFormulario();

@@ -7,8 +7,8 @@ package veterinaria.gui;
 import javax.swing.JOptionPane;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
-import veterinaria.Consulta;
 import veterinaria.Veterinario;
+import veterinaria.dao.VeterinarioDAO;
 
 /**
  *
@@ -18,6 +18,11 @@ public class FrmVeterinarios extends javax.swing.JFrame {
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(FrmVeterinarios.class.getName());
     private int filaSeleccionada = -1;
+
+    private final VeterinarioDAO veterinarioDAO = new VeterinarioDAO();
+    private java.util.ArrayList<Veterinario> veterinariosActuales = new java.util.ArrayList<>();
+    private String codigoOriginal = null;
+
     /**
      * Creates new form FrmVeterinarios
      */
@@ -26,8 +31,7 @@ public class FrmVeterinarios extends javax.swing.JFrame {
         setLocationRelativeTo(null);
         configurarTabla();
         cargarTabla();
-        LimpiarFormulario();
-
+        limpiarFormulario();
     }
 
     private void configurarTabla() {
@@ -45,21 +49,81 @@ public class FrmVeterinarios extends javax.swing.JFrame {
     }
 
     private void cargarTabla() {
+        veterinariosActuales = veterinarioDAO.listar();
         DefaultTableModel modelo = (DefaultTableModel) tblVeterinarios.getModel();
         modelo.setRowCount(0);
-        for (Veterinario c : DatosAplicacion.VETERINARIOS.obtenerTodos()) {
-            modelo.addRow(new Object[]{
-                c.getCodigo(), c.getNombre(), c.getEspecialidad()
-            });
+        for (Veterinario v : veterinariosActuales) {
+            modelo.addRow(new Object[]{v.getCodigo(), v.getNombre(), v.getEspecialidad()});
+        }
+        filaSeleccionada = -1;
+        codigoOriginal = null;
+    }
+
+    private void seleccionarVeterinario() {
+        int f = tblVeterinarios.getSelectedRow();
+        if (f < 0) {
+            return;
+        }
+        filaSeleccionada = tblVeterinarios.convertRowIndexToModel(f);
+        Veterinario v = veterinariosActuales.get(filaSeleccionada);
+        codigoOriginal = v.getCodigo();
+        txtIdentificacion.setText(v.getCodigo());
+        txtNombre.setText(v.getNombre());
+        txtTelefono.setText(v.getEspecialidad());
+    }
+
+    private void guardarVeterinario() {
+        if (!validarCampos()) {
+            return;
+        }
+        if (veterinarioDAO.insertar(obtenerDesdeControles())) {
+            cargarTabla();
+            limpiarFormulario();
+        } else {
+            JOptionPane.showMessageDialog(this, "No se pudo guardar; revise la consola/BD.");
         }
     }
 
-    private void LimpiarFormulario() {
+    private void actualizarVeterinario() {
+        if (codigoOriginal == null) {
+            JOptionPane.showMessageDialog(this, "Seleccione un veterinario.");
+            return;
+        }
+        if (!validarCampos()) {
+            return;
+        }
+        if (veterinarioDAO.actualizar(codigoOriginal, obtenerDesdeControles())) {
+            cargarTabla();
+            limpiarFormulario();
+        } else {
+            JOptionPane.showMessageDialog(this, "No se pudo actualizar.");
+        }
+    }
+
+    private void eliminarVeterinario() {
+        if (codigoOriginal == null) {
+            JOptionPane.showMessageDialog(this, "Seleccione un veterinario.");
+            return;
+        }
+        if (JOptionPane.showConfirmDialog(this, "¿Eliminar veterinario?",
+                "Confirmación", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+            return;
+        }
+        if (veterinarioDAO.eliminar(codigoOriginal)) {
+            cargarTabla();
+            limpiarFormulario();
+        } else {
+            JOptionPane.showMessageDialog(this, "No se puede eliminar: podría tener consultas.");
+        }
+    }
+
+    private void limpiarFormulario() {
         txtIdentificacion.setText("");
         txtNombre.setText("");
         txtTelefono.setText("");
         tblVeterinarios.clearSelection();
         filaSeleccionada = -1;
+        codigoOriginal = null;
         txtIdentificacion.requestFocus();
     }
 
@@ -358,84 +422,23 @@ public class FrmVeterinarios extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnNuevoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnNuevoActionPerformed
-        LimpiarFormulario();
+        limpiarFormulario();
     }//GEN-LAST:event_btnNuevoActionPerformed
 
     private void btnGuardarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnGuardarActionPerformed
-        if(!validarCampos()) return;
-
-        Veterinario nuevo = obtenerDesdeControles();
-
-        for(Veterinario c : DatosAplicacion.VETERINARIOS.obtenerTodos()){
-            if(c.getCodigo().equals(nuevo.getCodigo())){
-                JOptionPane.showMessageDialog(this, "Ya existe un veterinario con ese código");
-                return;
-            }
-        }
-
-        DatosAplicacion.VETERINARIOS.agregar(nuevo);
-        cargarTabla();
-        LimpiarFormulario();
-        JOptionPane.showMessageDialog(this, "Veterinario Guardado");
+        guardarVeterinario();
     }//GEN-LAST:event_btnGuardarActionPerformed
 
     private void btnActualizarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnActualizarActionPerformed
-        if (filaSeleccionada < 0){
-            JOptionPane.showMessageDialog(this,"Seleccione un veterinario de la tabla");
-            return;
-        }
-        if(!validarCampos()) return;
-
-        Veterinario actual = DatosAplicacion.VETERINARIOS.obtener(filaSeleccionada);
-
-        if(actual == null) {
-            cargarTabla();
-            LimpiarFormulario();
-            return;
-        }
-
-        String nuevoID = txtIdentificacion.getText().trim();
-        for (Veterinario otro : DatosAplicacion.VETERINARIOS.obtenerTodos()){
-            if(otro != actual && otro.getCodigo().equals(nuevoID)){
-                JOptionPane.showMessageDialog(this,"El código ya pertenece a otro veterinario");
-                return;
-            }
-        }
-
-        actual.setCodigo(nuevoID);
-        actual.setNombre(txtNombre.getText().trim());
-        actual.setEspecialidad(txtTelefono.getText().trim());
-
-        cargarTabla();
-        LimpiarFormulario();
-        JOptionPane.showMessageDialog(this, "Veterinario actualizado");
+        actualizarVeterinario();
     }//GEN-LAST:event_btnActualizarActionPerformed
 
     private void btnEliminarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEliminarActionPerformed
-        if (filaSeleccionada < 0){
-            JOptionPane.showMessageDialog(this, "Seleccione un veterinario de la tabla");
-            return;
-        }
-
-        Veterinario actual = DatosAplicacion.VETERINARIOS.obtener(filaSeleccionada);
-
-        for (Consulta consulta : DatosAplicacion.CONSULTAS.obtenerTodos()) {
-            if (consulta.getVeterinario() == actual) {
-                JOptionPane.showMessageDialog(this, "No se puede eliminar: tiene consultas asociadas");
-                return;
-            }
-        }
-        int respuesta = JOptionPane.showConfirmDialog(this, "Eliminar el veterinario seleccionado? ", "Confirmacion",
-            JOptionPane.YES_NO_OPTION);
-        if (respuesta != JOptionPane.YES_OPTION) return;
-
-        DatosAplicacion.VETERINARIOS.eliminar(filaSeleccionada);
-        cargarTabla();
-        LimpiarFormulario();
+        eliminarVeterinario();
     }//GEN-LAST:event_btnEliminarActionPerformed
 
     private void btnLimpiarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLimpiarActionPerformed
-        LimpiarFormulario();
+        limpiarFormulario();
     }//GEN-LAST:event_btnLimpiarActionPerformed
 
     private void btnCerrarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCerrarActionPerformed
@@ -443,18 +446,7 @@ public class FrmVeterinarios extends javax.swing.JFrame {
     }//GEN-LAST:event_btnCerrarActionPerformed
 
     private void tblVeterinariosMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tblVeterinariosMouseClicked
-        int vista = tblVeterinarios.getSelectedRow();
-        if(vista < 0 ) return;
-
-        filaSeleccionada=tblVeterinarios.convertRowIndexToModel(vista);
-
-        Veterinario elegido = DatosAplicacion.VETERINARIOS.obtener(filaSeleccionada);
-
-        if(elegido == null) return;
-
-        txtIdentificacion.setText(elegido.getCodigo());
-        txtNombre.setText(elegido.getNombre());
-        txtTelefono.setText(elegido.getEspecialidad());
+        seleccionarVeterinario();
     }//GEN-LAST:event_tblVeterinariosMouseClicked
 
     /**
